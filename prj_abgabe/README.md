@@ -53,21 +53,47 @@ Unterlagen (erzeugt mit `python phase_2/scripts/create_docs.py`):
 - [PowerPoint: 35 Folien mit Sprechernotizen, ca. 40 Minuten](phase_2/doc/praesentation_phase_2.pptx)
 - Blockschaltbilder je Betriebsart, Zeitbasis, Kaskade, Stoppuhr, Verdrahtung: [phase_2/doc/img](phase_2/doc/img)
 
-## Phase 3: Wecker
+## Phase 3: Digitale Uhr mit Wecker
 
-[phase_3](phase_3) ist die **unveraenderte Kopie von prj_final** mit allen
-29 zum Kopierzeitpunkt vorhandenen Dateien, einschliesslich Dokumentation,
-Testbenches, Aufgabenbildern und Projekt-Tcl. Die Dateiinhalte wurden mit
-SHA-256 gegen das Original verglichen. Dies ist ein Integritaetsnachweis,
-kein neuer Funktionstest des Weckers.
+[phase_3](phase_3) setzt die Aufgabe aus Folie 208/209 um (Uhr, Wecker,
+Signal optisch + akustisch, Option Temperatur) und baut auf den Modulen aus
+Phase 1/2 auf. Struktureller Aufbau: `phase3_top` mit `time_core` (Uhrwerk),
+`alarm_ctrl` (Weckzeit + Automat AUS/BEREIT/KLINGELT), `buzzer`, `btn_repeat`
+und `temp_sensor` (XADC-Chiptemperatur).
 
-## Verdrahtung fuer Phase 1 und 2
+| Situation | SSD links (JC/JD) | SSD rechts (JA/JB) | Taster |
+| --- | --- | --- | --- |
+| normal | Stunden | Minuten | Taste -> 3 s Temperatur |
+| SW0 | Minuten | Sekunden | Taste -> 3 s Temperatur |
+| SW1: Uhrzeit stellen (Uhr steht, s = 00) | Stunden | Minuten | BTN0 Std+, BTN1 Std-, BTN2 Min+, BTN3 Min- |
+| SW2: Weckzeit stellen (Vorrang vor SW1) | Weck-Std | Weck-Min | wie SW1 |
+| Temperatur (3 s) | Grad | ° C | - |
+| Klingeln (SW3 = 1) | je nach Schaltern | je nach Schaltern | jede Taste beendet |
 
-Phase 1 braucht ein Pmod SSD, Phase 2 zwei. Wie im Weckerprojekt werden die
+- Stellen ohne Uebertrag, Halten = Auto-Repeat (0,5 s, dann 5/s).
+- Wecken beim Minutenwechsel auf die Weckzeit (Reset: 07:00), nur bei SW3 = 1:
+  Piezo 1 kHz im 2-Hz-Takt, LD4 ... LD7 blinken. Ende per Taste, SW3 = 0 oder nach 60 s.
+- LED-Status: LD4 scharf, LD5 Uhrzeit stellen, LD6 Weckzeit stellen, LD7 Sekundenpuls.
+- Die fruehere Kopie von prj_final liegt unveraendert in [phase_3/alt](phase_3/alt).
+
+Unterlagen (erzeugt mit `python phase_3/scripts/create_docs.py`):
+
+- [Bericht als PDF, 28 Seiten](phase_3/doc/bericht_phase_3.pdf)
+- [Bearbeitbarer Bericht als DOCX](phase_3/doc/bericht_phase_3.docx)
+- [Bericht als Markdown](phase_3/doc/bericht_phase_3.md)
+- [PowerPoint: 38 Folien mit Sprechernotizen, 40 Minuten (Marc 20 / Maxi 20)](phase_3/doc/praesentation_phase_3.pptx)
+- Blockschaltbild, Datenpfade je Situation, Automaten, Zeitverlaeufe, Verdrahtung: [phase_3/doc/img](phase_3/doc/img)
+
+## Verdrahtung
+
+Phase 1 braucht ein Pmod SSD, Phase 2 und 3 zwei. Wie im Weckerprojekt werden die
 Pmod-Ports **jeweils in der unteren Reihe, Pins 7 bis 10**, verwendet: JA/JB fuer
-das rechte SSD (Phase 1 und 2), JC/JD fuer das linke SSD (nur Phase 2). Nicht mit
+das rechte SSD, JC/JD fuer das linke SSD (Phase 2 und 3). Nicht mit
 den oberen Pins 1 bis 4 verwechseln. Versorgung ausschalten, bevor umgesteckt wird;
 3,3-V-Versorgung und gemeinsame Masse entsprechend Pmod-Dokumentation anschliessen.
+Phase 3 zusaetzlich: passiver Piezo an **JA1 (G13)** gegen **JA5 (GND)**, optional
+ca. 100 Ohm in Reihe (ggf. per Jumper-Kabel, falls das SSD die obere Reihe verdeckt);
+LEDs LD4 ... LD7 (H5, J5, T9, T10) auf dem Board.
 
 | Signal | FPGA-Pin | Verbindung |
 | --- | --- | --- |
@@ -105,13 +131,14 @@ Alternativ aus diesem Ordner im Vivado-Tcl-Terminal:
 source scripts/create_project.tcl
 ```
 
-Das Projekt entsteht jeweils unter `vivado/`. Phase 1/2 nutzen VHDL-2008.
-Top-Level: `phase1_top` / `phase2_top`, Simulation: `tb_phase1_top` /
-`tb_phase2_top`. Danach Behavioral Simulation, Synthesis, Implementation,
-Timing/DRC und Generate Bitstream ausfuehren. Phase 3 behaelt sein originales
-Wecker-Skript und seine urspruengliche Projektkonfiguration.
+Das Projekt entsteht jeweils unter `vivado/`. Alle Phasen nutzen VHDL-2008.
+Top-Level: `phase1_top` / `phase2_top` / `phase3_top`, Simulation:
+`tb_phase1_top` / `tb_phase2_top` / `tb_phase3_top`. Danach Behavioral
+Simulation, Synthesis, Implementation, Timing/DRC und Generate Bitstream
+ausfuehren. In Phase 3 ersetzt `sim/xadc_model.vhd` das XADC-Primitive nur in
+der Simulation; die Synthese bindet das echte Primitive.
 
-## Automatisierte Simulation fuer Phase 1 und 2
+## Automatisierte Simulation
 
 Voraussetzung: GHDL mit VHDL-2008-Unterstuetzung. Aus dem jeweiligen Phasenordner:
 
@@ -123,6 +150,7 @@ Liegt GHDL nicht im PATH, bei `-Ghdl` den vollstaendigen Pfad zu `ghdl.exe`
 angeben. Das Skript legt die Arbeitsbibliothek (und in Phase 1 die Wellenform)
 unter `sim/build/` ab. In Phase 2 wird die Wellenform nur mit `-Wave` erzeugt,
 weil 10.000 simulierte Sekunden mehrere 100 MB ergeben (Laufzeit ca. 40 s).
+Phase 3 simuliert ca. 500 beschleunigte Sekunden in ca. 4 s (Wellenform ebenfalls nur mit `-Wave`).
 Die selbstpruefenden Testbenches stoppen bei einer falschen Ausgabe mit Fehler.
 Die verkleinerten Simulationsparameter beschleunigen den Test; sie sind keine
 realen Sekunden- oder Entprellmessungen.
@@ -133,29 +161,34 @@ Tatsaechlich ausgefuehrte Tests mit **GHDL 6.0.0**:
 | --- | --- | --- |
 | 1 | PASS bei 69.050 ns | SW0: Start 0, +-1, +-10, Grenze 0, 99 -> 0, 95 + 10 -> 0; SW1 91; SW2 93; SW3 alle 0..15; ungueltige Schalter dunkel; Prellen, Halten, Reset, Werterhalt |
 | 2 | PASS bei 101.151.070 ns | SW0 Sekunde 1..102 inkl. 99 -> 00, links dunkel; SW1 4-stellig inkl. 9999 -> 0000; Stoppuhr Start/Stopp/Halten/Nullen (im Lauf ignoriert), Hintergrundbetrieb, 99.99 -> 00.00; Taster ausserhalb SW2 wirkungslos; ungueltige Schalter dunkel; Reset |
+| 3 | PASS bei 4.974.290 ns | Reset 00:00 / Weckzeit 07:00; Sekundentakt, 59 -> 00, 23:59:59 -> 00:00:00; Stellen (Halt, s = 00, ohne Uebertrag, volle 1. Sekunde), Auto-Repeat; SW2-Vorrang, Uhr laeuft; Wecken 07:00:00 mit Ton, 2-Hz-Piep, LEDs; Ende per Taste (gehaltene Taste verstellt nicht), nach 60 s, SW3 aus; nicht scharf; Temperatur 42 °C fuer 3 s; XADC-Umrechnung; Reset |
 
 Protokolle: [Phase 1](phase_1/sim/testergebnis.txt),
-[Phase 2](phase_2/sim/testergebnis.txt).
+[Phase 2](phase_2/sim/testergebnis.txt), [Phase 3](phase_3/sim/testergebnis.txt).
+Phase 3 zusaetzlich: alle RTL-Quellen mit GHDL `--std=93c` analysiert und
+synthetisiert; Gegenprobe (Wecker ohne Minutenwechsel-Bedingung) wird von der
+Testbench erkannt.
 
 ## Dokumente bearbeiten und neu erzeugen
 
-Die Berichte enthalten Theorie, Blockschaltbilder fuer Phase I+II,
+Die Berichte enthalten Theorie, Blockschaltbilder fuer Phase I ... III,
 Pinbelegung, Implementierung, Testmethodik, beobachtete Ergebnisse,
 Board-Prueflisten und Quellen. Die vollstaendigen VHDL-Dateien und
 Testbenches sind als separate, direkt kompilierbare Abgabedateien enthalten.
 
-Phase 1: 32 Folien, 40 Minuten; Phase 2: 35 Folien, 40 Minuten (jeweils mit
-Sprechernotizen, Fragerunde zusaetzlich).
+Phase 1: 32 Folien, Phase 2: 35 Folien, Phase 3: 38 Folien, jeweils 40 Minuten
+mit Sprechernotizen (Fragerunde zusaetzlich).
 
 ```powershell
 python -m pip install -r scripts/requirements.txt
 python phase_1/scripts/create_docs.py   # Phase 1
 python phase_2/scripts/create_docs.py   # Phase 2
+python phase_3/scripts/create_docs.py   # Phase 3
 ```
 
 Die Generatoren aktualisieren DOCX, Markdown, PPTX und PNG-Grafiken.
 PDFs anschliessend aus den aktualisierten DOCX-Dateien mit Word exportieren
-(Phase 1: 25 Seiten, Phase 2: 25 Seiten).
+(Phase 1: 25 Seiten, Phase 2: 25 Seiten, Phase 3: 28 Seiten).
 
 ## Vor der endgueltigen Abgabe
 

@@ -2,6 +2,7 @@
 -- Projekt      : Digitale Uhr / Wecker
 -- Modul        : seg7_decoder
 -- Beschreibung : BCD-Ziffer -> 7-Segment, Pmod SSD ist Common Cathode (aktiv high)
+--                Phase III: Code 10 = Gradzeichen, Code 11 = C
 ----------------------------------------------------------------------------------
 
 library IEEE;
@@ -32,6 +33,8 @@ begin
                    "0000111" when "0111",
                    "1111111" when "1000",
                    "1101111" when "1001",
+                   "1100011" when "1010",   -- Grad: a, b, f, g
+                   "0111001" when "1011",   -- C: a, d, e, f
                    "1000000" when others;   -- ungueltig: Mittelstrich
 
     seg <= (others => '0') when blank = '1' else pattern;
